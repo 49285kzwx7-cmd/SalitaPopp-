@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>An Interactive Digital Tool for Enhancing Knowledge of Filipino Vocabulary — SalitaPop!</title>
+  <style>
+    :root{
+      --pink:#ffb6d5;
+      --blue:#a7d8ff;
+      --accent:#ff6fa3;
+      --card:#fff8ff;
+      --muted:#666;
+      --shadow: 0 6px 18px rgba(0,0,0,0.12);
+      --glass: rgba(255,255,255,0.65);
+      --round: 14px;
+    }
+    html,body{height:100%; margin:0; font-family: "Poppins", system-ui, sans-serif; background: linear-gradient(135deg,var(--pink),var(--blue));}
+    .wrap{
+      min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{
+      width:100%; max-width:980px; background:linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.98));
+      border-radius:20px; padding:22px; box-shadow: var(--shadow);
+      position:relative; overflow:hidden;
+    }
+
+    /* stars background */
+    .stars{
+      position:absolute; inset:0; pointer-events:none;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.9) 0.5px, transparent 2px),
+        radial-gradient(circle at 70% 40%, rgba(255,255,255,0.85) 0.6px, transparent 2px),
+        radial-gradient(circle at 40% 70%, rgba(255,255,255,0.9) 0.5px, transparent 2px);
+      opacity:0.65;
+      animation: twinkle 8s linear infinite;
+      mix-blend-mode:overlay;
+    }
+    @keyframes twinkle{
+      0%{opacity:0.5}50%{opacity:1}100%{opacity:0.5}
+    }
+
+    header{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+    .logo{
+      width:72px; height:72px; border-radius:16px; background:linear-gradient(180deg,var(--accent), #ff9bbf);
+      display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:20px; box-shadow: 0 6px 14px rgba(255,111,155,0.24);
+    }
+    h1{font-size:18px; margin:0; line-height:1.1}
+    p.subtitle{margin:0; color:var(--muted); font-size:13px}
+
+    .controls{display:flex; gap:12px; flex-wrap:wrap; margin:14px 0 18px;}
+    .input{
+      background:var(--glass); padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,0.06); min-width:220px;
+      display:flex; gap:8px; align-items:center;
+    }
+    .input label{font-size:12px; color:var(--muted); min-width:48px;}
+    .input input{border:0; outline:0; background:transparent; font-size:14px; width:100%}
+    select, button.opt{
+      padding:10px 12px; border-radius:12px; border:0; font-weight:600; cursor:pointer;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.06);
+    }
+    button.primary{background:linear-gradient(90deg,var(--accent), #ff97c3); color:white; border:0; padding:10px 16px; border-radius:12px; font-weight:700;}
+    button.ghost{background:transparent; border:1px dashed rgba(0,0,0,0.06);}
+
+    .card{
+      background:var(--card); border-radius:14px; padding:18px; box-shadow: 0 8px 20px rgba(0,0,0,0.06); margin-top:6px;
+    }
+
+    .question-area{display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;}
+    .q-left{flex:1 1 420px}
+    .q-right{width:260px; min-width:240px}
+
+    .word{
+      font-size:20px; font-weight:800; color:#333; margin:0 0 8px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .word .badge{background:linear-gradient(90deg,var(--pink),var(--blue)); color:white; padding:6px 8px; border-radius:10px; font-weight:700; font-size:12px}
+    .meaning-hint{color:var(--muted); font-size:13px; margin-bottom:10px}
+
+    .choices{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+    .choice{
+      padding:10px 12px; background:rgba(255,255,255,0.9); border-radius:12px; cursor:pointer; border:2px solid rgba(0,0,0,0.04);
+      transition: transform .12s ease, box-shadow .12s ease;
+      user-select:none;
+    }
+    .choice:hover{transform:translateY(-3px)}
+    .choice.disabled{pointer-events:none; opacity:0.9}
+    .choice.correct{background:linear-gradient(90deg,#c7ffd8,#b8ffe0); border-color:#4bd37b; box-shadow:0 6px 12px rgba(75,211,123,0.12);}
+    .choice.wrong{background:linear-gradient(90deg,#ffd6d6,#ffecec); border-color:#ff6b6b; box-shadow:0 6px 12px rgba(255,107,107,0.06); opacity:0.98}
+
+    .small{font-size:12px; color:var(--muted)}
+
+    .progress{height:10px; background:rgba(0,0,0,0.05); border-radius:8px; overflow:hidden; margin-top:12px}
+    .progress > i{display:block; height:100%; background:linear-gradient(90deg,var(--accent), #ff9bbf); width:0%; transition:width .35s ease}
+
+    .meta{display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:12px}
+    .meta .score{font-weight:800; font-size:18px}
+    .meta .controls-inline{display:flex; gap:8px; align-items:center}
+
+    .leaderboard{margin-top:12px}
+    .leaderboard h3{margin:0 0 8px}
+    .lb-item{display:flex; justify-content:space-between; padding:8px 12px; border-radius:10px; background:linear-gradient(180deg,#fff,#fffafc); margin-bottom:8px; box-shadow:0 6px 12px rgba(0,0,0,0.04)}
+
+    footer{font-size:12px; color:var(--muted); margin-top:14px; text-align:center}
+
+    /* cute sparkle */
+    .sparkle{
+      position:absolute; right:-40px; top:-40px; width:200px; height:200px; pointer-events:none; opacity:0.15;
+      background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.9) 1px, transparent 6%),
+                  radial-gradient(circle at 70% 70%, rgba(255,255,255,0.9) 1px, transparent 6%);
+      transform:rotate(24deg);
+      animation: spin 14s linear infinite;
+    }
+    @keyframes spin{ from{transform:rotate(0)} to{transform:rotate(360deg)}}
+
+    /* responsive */
+    @media (max-width:820px){
+      .question-area{flex-direction:column}
+      .q-right{width:100%}
+      .choices{grid-template-columns:1fr}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="app" id="app">
+      <div class="stars"></div>
+      <div class="sparkle"></div>
+
+      <header>
+        <div class="logo">SP!</div>
+        <div>
+          <h1>SalitaPop! <small style="font-weight:600; font-size:12px; color:var(--muted); display:block">An Interactive Digital Tool for Enhancing Knowledge of Filipino Vocabulary</small></h1>
+          <p class="subtitle">Grade 6 — practice Filipino words with instant feedback and leaderboard</p>
+        </div>
+      </header>
+
+      <div class="controls card" id="setup">
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center">
+          <div class="input" style="min-width:260px">
+            <label>Name</label>
+            <input id="nameInput" placeholder="Type your name (ex. Maria)" maxlength="30" />
+          </div>
+          <div class="input" style="min-width:160px">
+            <label>Section</label>
+            <input id="sectionInput" placeholder="Section (ex. 6A)" maxlength="12" />
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label class="small" style="min-width:60px">Difficulty</label>
+            <select id="difficultySelect" style="padding:10px 12px; border-radius:10px;">
+              <option value="madali">Madali</option>
+              <option value="katamtaman" selected>Katamtaman</option>
+              <option value="mahirap">Mahirap</option>
+            </select>
+          </div>
+
+          <div style="margin-left:auto; display:flex; gap:8px">
+            <button id="startBtn" class="primary">Start Quiz</button>
+            <button id="showLB" class="ghost">Show Leaderboard</button>
+          </div>
+        </div>
+        <p class="small" style="margin-top:8px">Tip: name at section ay makikita agad kapag nag-type ka — siguraduhing tama bago magsimula.</p>
+      </div>
+
+      <div class="card" id="quizCard" style="display:none">
+        <div class="question-area">
+          <div class="q-left">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+              <div>
+                <div class="word"><span class="badge" id="qIndex">1/20</span> <span id="wordText">Marubdob</span></div>
+                <div class="meaning-hint small" id="hintText">Choose the best Filipino meaning</div>
+              </div>
+              <div style="text-align:right">
+                <div class="small">Player</div>
+                <div style="font-weight:700" id="playerName">—</div>
+                <div class="small" id="playerSection">—</div>
+              </div>
+            </div>
+
+            <div class="progress" aria-hidden="true"><i id="progFill"></i></div>
+
+            <div class="choices" id="choices">
+              <!-- choices injected -->
+            </div>
+
+            <div class="meta">
+              <div class="score">Score: <span id="score">0</span></div>
+              <div class="controls-inline">
+                <button id="nextBtn" class="opt" style="display:none">Next →</button>
+                <button id="endBtn" class="opt" style="display:none">End</button>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="q-right">
+            <div class="card">
+              <h3 style="margin:0 0 8px">Quick Info</h3>
+              <p class="small" id="qDifficulty">Difficulty: —</p>
+              <p class="small">Immediate feedback and the correct answer appears after selection.</p>
+              <hr />
+              <div class="leaderboard" id="miniLB">
+                <h3 style="margin:0 0 8px">Leaderboard (top 5)</h3>
+                <div id="lbListSmall"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card" id="endCard" style="display:none; text-align:center">
+        <h2 id="endTitle">Well done!</h2>
+        <p id="endMsg" class="small">Your result has been added to the leaderboard.</p>
+        <div style="margin-top:12px">
+          <button id="restartBtn" class="primary">Play again</button>
+          <button id="viewLB2" class="ghost">View Leaderboard</button>
+        </div>
+      </div>
+
+      <div class="card" id="lbCard" style="display:none">
+        <h3 style="margin:0 0 8px">Leaderboard — All Time</h3>
+        <div id="lbFull" style="max-height:300px; overflow:auto"></div>
+        <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end">
+          <button id="closeLB" class="ghost">Close</button>
+        </div>
+      </div>
+
+      <footer>Made with 💖 — SalitaPop! — Grade 6</footer>
+    </div>
+  </div>
+
+<script>
+/* ======= Data: 20 Grade 6 Filipino words =======
+   Each item: {id, word, meaning, choices:[...], correctIdx, difficulty}
+*/
+const QUESTIONS = [
+  {id:1, word:"Marubdob", meaning:"matinding damdamin", choices:["marubdob — matinding damdamin","mabagal — hindi mabilis","malusog — maayos ang katawan","mapagbigay — madaling magbigay"], correctIdx:0, difficulty:"mahirap"},
+  {id:2, word:"Masigasig", meaning:"masipag at puno ng sigla", choices:["tahimik","masigasig — masipag at puno ng sigla","tinimbang","malungkot"], correctIdx:1, difficulty:"madali"},
+  {id:3, word:"Mabini", meaning:"payak at hindi mayabang", choices:["mabini — payak at hindi mayabang","mapagmataas","malaki","mapanganib"], correctIdx:0, difficulty:"katamtaman"},
+  {id:4, word:"Matining", meaning:"malinaw o malakas ang tunog", choices:["mahinahon","matining — malinaw o malakas ang tunog","maamo","malabo"], correctIdx:1, difficulty:"madali"},
+  {id:5, word:"Kalakip", meaning:"kasama o kalakip ng isang bagay", choices:["kalakip — kasama o kalakip","hiwalay","maliit","malayo"], correctIdx:0, difficulty:"katamtaman"},
+  {id:6, word:"Sipat", meaning:"pagtingin o paghahalata", choices:["sipat — pagtingin o paghahalata","pagkain","tulog","laro"], correctIdx:0, difficulty:"mahirap"},
+  {id:7, word:"Lantad", meaning:"nakalantad; kitang-kita", choices:["nakatago","lantad — nakalantad; kitang-kita","malabo","malalim"], correctIdx:1, difficulty:"katamtaman"},
+  {id:8, word:"Dulot", meaning:"dala o hatid na bunga", choices:["dulot — dala o hatid na bunga","uli","tanghal","tawag"], correctIdx:0, difficulty:"mahirap"},
+  {id:9, word:"Nagkakaisa", meaning:"sama-samang pagkilos o pagkakaisa", choices:["nagkakaisa — sama-samang pagkilos","naglalaro","nag-iisa","nawawala"], correctIdx:0, difficulty:"madali"},
+  {id:10, word:"Masalimuot", meaning:"komplikado o mahirap unawain", choices:["madali","masalimuot — komplikado o mahirap unawain","maliwanag","mabilis"], correctIdx:1, difficulty:"mahirap"},
+  {id:11, word:"Titimbahin", meaning:"susukatin o bibigyan ng timbang", choices:["titimbahin — susukatin o bibigyan ng timbang","tatanghaling","tutulungan","tatawagin"], correctIdx:0, difficulty:"katamtaman"},
+  {id:12, word:"Pag-asa", meaning:"pag-asa; pagnanais na magtagumpay", choices:["pag-asa — pagnanais na magtagumpay","pagtitiis","pagkakasala","pagkain"], correctIdx:0, difficulty:"madali"},
+  {id:13, word:"Sakdal", meaning:"dakilang paghusga o reklamo", choices:["sagot","salamat","sakdal — reklamo o paghahabla","saya"], correctIdx:2, difficulty:"mahirap"},
+  {id:14, word:"Gahol", meaning:"ingay o sigaw (di-pormal)", choices:["gahol — ingay o sigaw","gabi","halo","gulat"], correctIdx:0, difficulty:"katamtaman"},
+  {id:15, word:"Taglay", meaning:"hinahawakan o pagmamay-ari", choices:["taglay — hinahawakan o pagmamay-ari","tanggal","tahimik","tulong"], correctIdx:0, difficulty:"madali"},
+  {id:16, word:"Mapagkumbaba", meaning:"mapagpakumbaba; hindi mayabang", choices:["mapagkumbaba — hindi mayabang","mayabang","matapang","maligaya"], correctIdx:0, difficulty:"katamtaman"},
+  {id:17, word:"Banal", meaning:"sagrado o sakral", choices:["bobo","banal — sagrado o sakral","basa","bukas"], correctIdx:1, difficulty:"madali"},
+  {id:18, word:"Pang-ulong", meaning:"pinakamahalaga o pangunahing", choices:["pang-ulong — pangunahing","pang-itan","sunod-sunod","pansamantala"], correctIdx:0, difficulty:"mahirap"},
+  {id:19, word:"Hapág", meaning:"lamesa o lugar-kainan", choices:["hapág — lamesa o lugar-kainan","hantungan","hangin","halik"], correctIdx:0, difficulty:"katamtaman"},
+  {id:20, word:"Alon", meaning:"pagtaas at pagbaba (tulad ng tubig)", choices:["alon — pagtaas at pagbaba","araw","alit","alaala"], correctIdx:0, difficulty:"madali"}
+];
+
+/* ====== App logic ====== */
+const nameInput = document.getElementById('nameInput');
+const sectionInput = document.getElementById('sectionInput');
+const difficultySelect = document.getElementById('difficultySelect');
+const startBtn = document.getElementById('startBtn');
+const showLB = document.getElementById('showLB');
+
+const quizCard = document.getElementById('quizCard');
+const lbCard = document.getElementById('lbCard');
+const endCard = document.getElementById('endCard');
+const setup = document.getElementById('setup');
+
+const wordText = document.getElementById('wordText');
+const hintText = document.getElementById('hintText');
+const choicesEl = document.getElementById('choices');
+const qIndex = document.getElementById('qIndex');
+const progFill = document.getElementById('progFill');
+const scoreEl = document.getElementById('score');
+const qDifficulty = document.getElementById('qDifficulty');
+
+const playerName = document.getElementById('playerName');
+const playerSection = document.getElementById('playerSection');
+
+const nextBtn = document.getElementById('nextBtn');
+const endBtn = document.getElementById('endBtn');
+const restartBtn = document.getElementById('restartBtn');
+const viewLB2 = document.getElementById('viewLB2');
+const showLBBtn = document.getElementById('showLB');
+const lbListSmall = document.getElementById('lbListSmall');
+const lbFull = document.getElementById('lbFull');
+const closeLB = document.getElementById('closeLB');
+
+let filteredQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let player = {name:'', section:''};
+
+const LB_KEY = 'salitapop_leaderboard_v1';
+
+/* show typed name immediately */
+nameInput.addEventListener('input', ()=> {
+  playerName.textContent = nameInput.value || '—';
+});
+sectionInput.addEventListener('input', ()=> {
+  playerSection.textContent = sectionInput.value || '—';
+});
+
+/* Start quiz */
+startBtn.addEventListener('click', ()=>{
+  const name = nameInput.value.trim();
+  const section = sectionInput.value.trim() || '—';
+  if(!name){
+    alert('Please type your name before starting.');
+    nameInput.focus();
+    return;
+  }
+  player.name = name;
+  player.section = section;
+
+  const diff = difficultySelect.value;
+  filteredQuestions = QUESTIONS.filter(q => {
+    if(diff === 'madali') return q.difficulty === 'madali';
+    if(diff === 'katamtaman') return q.difficulty === 'katamtaman';
+    if(diff === 'mahirap') return q.difficulty === 'mahirap';
+    return true;
+  });
+  // ensure we have up to 20 questions; if filtered < 10, fill with mixed ones of same length
+  if(filteredQuestions.length < 8){
+    // expand with other questions
+    filteredQuestions = QUESTIONS.slice();
+  }
+  // shuffle and pick 20 or size of filteredQuestions
+  shuffle(filteredQuestions);
+  filteredQuestions = filteredQuestions.slice(0,20);
+
+  setup.style.display = 'none';
+  quizCard.style.display = '';
+  lbCard.style.display = 'none';
+  endCard.style.display = 'none';
+
+  currentIndex = 0;
+  score = 0;
+  scoreEl.textContent = score;
+  playerName.textContent = player.name;
+  playerSection.textContent = player.section;
+  renderQuestion();
+  renderMiniLB();
+});
+
+/* Leaderboard show */
+showLB.addEventListener('click', ()=> { openLB(); });
+showLBBtn.addEventListener('click', ()=> { openLB(); });
+viewLB2.addEventListener('click', ()=> { openLB(); });
+closeLB.addEventListener('click', ()=> { lbCard.style.display='none'; quizCard.style.display=''; });
+
+function openLB(){
+  quizCard.style.display='none';
+  setup.style.display='none';
+  lbCard.style.display='';
+  endCard.style.display='none';
+  renderFullLB();
+}
+
+/* render question */
+function renderQuestion(){
+  const q = filteredQuestions[currentIndex];
+  qIndex.textContent = (currentIndex+1) + '/' + filteredQuestions.length;
+  wordText.textContent = q.word;
+  hintText.textContent = 'Choose the best Filipino meaning';
+  qDifficulty.textContent = 'Difficulty: ' + (q.difficulty.charAt(0).toUpperCase() + q.difficulty.slice(1));
+  progFill.style.width = Math.round(((currentIndex)/filteredQuestions.length)*100) + '%';
+  choicesEl.innerHTML = '';
+  nextBtn.style.display='none';
+  endBtn.style.display='none';
+
+  q.choices.forEach((c,i)=>{
+    const d = document.createElement('div');
+    d.className = 'choice';
+    d.textContent = c;
+    d.dataset.idx = i;
+    d.addEventListener('click', onChoice);
+    choicesEl.appendChild(d);
+  });
+}
+
+/* when user selects answer */
+function onChoice(e){
+  const sel = +e.currentTarget.dataset.idx;
+  const q = filteredQuestions[currentIndex];
+  // disable all choices
+  const all = choicesEl.querySelectorAll('.choice');
+  all.forEach(ch => ch.classList.add('disabled'));
+  // mark correct and wrong
+  all.forEach((ch, i) => {
+    ch.classList.remove('correct','wrong');
+    if(+ch.dataset.idx === q.correctIdx){
+      ch.classList.add('correct');
+    }
+    if(+ch.dataset.idx === sel && sel !== q.correctIdx){
+      ch.classList.add('wrong');
+    }
+  });
+
+  // update score if correct
+  if(sel === q.correctIdx){
+    score += 1;
+    scoreEl.textContent = score;
+  }
+
+  // show next or end
+  if(currentIndex < filteredQuestions.length - 1){
+    nextBtn.style.display = '';
+  } else {
+    endBtn.style.display = '';
+  }
+}
+
+/* next */
+nextBtn.addEventListener('click', ()=>{
+  currentIndex++;
+  renderQuestion();
+});
+
+/* end */
+endBtn.addEventListener('click', finishQuiz);
+restartBtn.addEventListener('click', ()=>{
+  // go back to setup
+  setup.style.display='';
+  quizCard.style.display='none';
+  endCard.style.display='none';
+});
+
+function finishQuiz(){
+  // save to leaderboard
+  const entry = {
+    name: player.name,
+    section: player.section,
+    score: score,
+    total: filteredQuestions.length,
+    date: new Date().toISOString()
+  };
+  saveToLB(entry);
+  quizCard.style.display='none';
+  endCard.style.display='';
+  document.getElementById('endTitle').textContent = `Nice job, ${player.name}!`;
+  document.getElementById('endMsg').textContent = `Score: ${score}/${filteredQuestions.length}. Your result has been added to the leaderboard.`;
+  renderMiniLB();
+}
+
+/* Leaderboard storage */
+function getLB(){
+  try{
+    const raw = localStorage.getItem(LB_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveToLB(entry){
+  const arr = getLB();
+  arr.push(entry);
+  // sort by score desc then recent
+  arr.sort((a,b)=> b.score - a.score || new Date(b.date) - new Date(a.date));
+  // keep top 100
+  localStorage.setItem(LB_KEY, JSON.stringify(arr.slice(0,200)));
+}
+
+/* render mini LB top 5 */
+function renderMiniLB(){
+  const arr = getLB().slice(0,5);
+  lbListSmall.innerHTML = '';
+  if(arr.length===0){ lbListSmall.innerHTML = '<div class="small">No scores yet — be the first!</div>'; return; }
+  arr.forEach((e, idx) => {
+    const d = document.createElement('div');
+    d.className = 'lb-item';
+    d.innerHTML = `<div><strong>#${idx+1} ${escapeHtml(e.name)}</strong><div class="small">${escapeHtml(e.section)}</div></div><div style="text-align:right"><div style="font-weight:800">${e.score}/${e.total}</div><div class="small">${new Date(e.date).toLocaleDateString()}</div></div>`;
+    lbListSmall.appendChild(d);
+  });
+}
+
+/* render full LB */
+function renderFullLB(){
+  const arr = getLB();
+  lbFull.innerHTML = '';
+  if(arr.length===0){ lbFull.innerHTML = '<div class="small">No entries yet.</div>'; return; }
+  arr.forEach((e, idx) => {
+    const d = document.createElement('div');
+    d.className = 'lb-item';
+    d.innerHTML = `<div><strong>#${idx+1} ${escapeHtml(e.name)}</strong><div class="small">${escapeHtml(e.section)}</div></div><div style="text-align:right"><div style="font-weight:800">${e.score}/${e.total}</div><div class="small">${new Date(e.date).toLocaleString()}</div></div>`;
+    lbFull.appendChild(d);
+  });
+}
+
+/* utility: shuffle */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+}
+
+/* simple html escape */
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+/* initial mini LB render on load */
+renderMiniLB();
+
+/* allow pressing Enter to start */
+nameInput.addEventListener('keydown', (e) => { if(e.key==='Enter') startBtn.click(); });
+sectionInput.addEventListener('keydown', (e) => { if(e.key==='Enter') startBtn.click(); });
+
+</script>
+</body>
+</html>
